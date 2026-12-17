@@ -165,7 +165,7 @@ class FlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
         return await self._show_config_form(user_input)
 
-    async def _show_config_form(self, user_input):
+    async def _show_config_form(self, user_input, defaults=None, step_id="user"):
 
         # Defaults
         device_states = self.hass.states.async_all(['device_tracker', 'zone'])
@@ -173,23 +173,22 @@ class FlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
         for state in device_states:
             if state.attributes.get('latitude') and state.attributes.get('longitude'):
-                friendly_name = state.attributes.get('friendly_name')
-                platform = state.attributes.get('platform')
                 entity_id = state.entity_id
-                value = f'{friendly_name}（{entity_id}）'
                 device_entities.append(entity_id)
-            
-        device_name = "小汽车回家交通路况"
+        
+        if defaults is None:
+            defaults = {}
+        
         data_schema = OrderedDict()
-        data_schema[vol.Required(CONF_NAME, default=device_name)] = str
-        data_schema[vol.Required(CONF_WEB_HOST, default="")] = vol.All(str, vol.In(WEBHOST))
-        data_schema[vol.Required(CONF_API_KEY ,default ="")] = str
-        data_schema[vol.Optional(CONF_PRIVATE_KEY ,default ="")] = str
-        data_schema[vol.Required(CONF_ORIGIN ,default ="")] = vol.All(str, vol.In(device_entities))
-        data_schema[vol.Required(CONF_DESTINATION ,default ="")] = vol.All(str, vol.In(device_entities))
+        data_schema[vol.Required(CONF_NAME, default=defaults.get(CONF_NAME, "小汽车回家交通路况"))] = str
+        data_schema[vol.Required(CONF_WEB_HOST, default=defaults.get(CONF_WEB_HOST, ""))] = vol.All(str, vol.In(WEBHOST))
+        data_schema[vol.Required(CONF_API_KEY ,default=defaults.get(CONF_API_KEY, ""))] = str
+        data_schema[vol.Optional(CONF_PRIVATE_KEY ,default=defaults.get(CONF_PRIVATE_KEY, ""))] = str
+        data_schema[vol.Required(CONF_ORIGIN ,default=defaults.get(CONF_ORIGIN, ""))] = vol.All(str, vol.In(device_entities))
+        data_schema[vol.Required(CONF_DESTINATION ,default=defaults.get(CONF_DESTINATION, ""))] = vol.All(str, vol.In(device_entities))
         
         return self.async_show_form(
-            step_id="user", data_schema=vol.Schema(data_schema), errors=self._errors
+            step_id=step_id, data_schema=vol.Schema(data_schema), errors=self._errors
         )
 
     async def async_step_import(self, user_input):
@@ -202,6 +201,43 @@ class FlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="single_instance_allowed")
 
         return self.async_create_entry(title="configuration.yaml", data={})
+
+    async def async_step_reconfigure(self, user_input=None):
+        """重新配置：修改 origin/destination/webhost/api_key。"""
+        entry = self._get_reconfigure_entry()
+        self._errors = {}
+
+        if user_input is not None:
+            webhost = user_input[CONF_WEB_HOST]
+            origin_state = self.hass.states.get(user_input.get(CONF_ORIGIN))
+            destination_state = self.hass.states.get(user_input.get(CONF_DESTINATION))
+            origin_latitude = origin_state.attributes.get('latitude')
+            origin_longitude = origin_state.attributes.get('longitude')
+            destination_latitude = destination_state.attributes.get('latitude')
+            destination_longitude = destination_state.attributes.get('longitude')
+            api_key = user_input.get(CONF_API_KEY)
+            private_key = user_input.get(CONF_PRIVATE_KEY)
+            way = 0
+            tactics = 0
+            if webhost == "baidu.com":
+                ret = await self.hass.async_add_executor_job(self.get_baidu_directionlite, way, tactics, origin_latitude, origin_longitude, destination_latitude, destination_longitude, api_key, private_key)
+            elif webhost == "amap.com":
+                ret = await self.hass.async_add_executor_job(self.get_gaode_directionlite, way, tactics, origin_latitude, origin_longitude, destination_latitude, destination_longitude, api_key, private_key)
+            elif webhost == "qq.com":
+                ret = await self.hass.async_add_executor_job(self.get_qq_directionlite, way, tactics, origin_latitude, origin_longitude, destination_latitude, destination_longitude, api_key, private_key)
+            else:
+                self._errors["base"] = "配置的平台不支持"
+                return await self._show_config_form(user_input, step_id="reconfigure")
+
+            if (ret['status'] == 0 and (webhost == "baidu.com" or webhost == "qq.com")) or (ret['status'] == "1" and webhost == "amap.com"):
+                self.hass.config_entries.async_update_entry(entry, data=user_input)
+                return self.async_abort(reason="reconfigure_successful")
+            else:
+                self._errors["base"] = ret.get("message") or ret.get("info") or "communication"
+
+            return await self._show_config_form(user_input, step_id="reconfigure")
+
+        return await self._show_config_form(dict(entry.data), step_id="reconfigure")
 
     async def _check_existing(self, host):
         for entry in self._async_current_entries():
@@ -264,4 +300,3 @@ class OptionsFlow(config_entries.OptionsFlow):
                 }
             )
         )
-

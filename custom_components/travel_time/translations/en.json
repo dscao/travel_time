@@ -8,10 +8,22 @@
                 "data": {
                     "name": "名称",
                     "webhost": "API接口平台",
-					"api_key": "开发平台的服务端key",
-                    "private_key": "开发平台的对应私钥，未启用则留空",                   
-					"origin": "出发地的设备或区域",
-					"destination": "目的地的设备或区域"
+                    "api_key": "开发平台的服务端key",
+                    "private_key": "开发平台的对应私钥，未启用则留空",
+                    "origin": "出发地的设备或区域",
+                    "destination": "目的地的设备或区域"
+                }
+            },
+            "reconfigure": {
+                "title": "重新配置",
+                "description": "修改出发地/目的地、API 平台与 key",
+                "data": {
+                    "name": "名称",
+                    "webhost": "API接口平台",
+                    "api_key": "开发平台的服务端key",
+                    "private_key": "开发平台的对应私钥，未启用则留空",
+                    "origin": "出发地的设备或区域",
+                    "destination": "目的地的设备或区域"
                 }
             }
         },
@@ -20,44 +32,45 @@
         },
         "abort": {
             "single_instance_allowed": "仅允许单个配置.",
-            "already_configured": "请勿重复配置."
+            "already_configured": "请勿重复配置.",
+            "reconfigure_successful": "配置已更新。"
         }
     },
-	"options": {
+    "options": {
         "step": {
-            "user":{
+            "user": {
                 "data": {
-					"way": "交通方式",
+                    "way": "交通方式",
                     "tactics": "路线偏好(仅对驾车路线规划有效)",
-					"update_interval_seconds": "更新间隔时间(10-3600秒),建议设为90"
+                    "update_interval_seconds": "更新间隔时间(10-3600秒),建议设为90"
                 },
                 "description": "更多可选设置"
             }
         }
     },
-	"selector": {
-		"tactics": {
-			"options": {
-				"laststoptime": "上次停止时间",
-				"parkingtime": "停车时长"
-			}
-		}
-	},
-	"entity": {
-		"sensor": {
-			"baidu_travel_time_Sensor": {
-				"state_attributes": {					
-					"status": {
-					  "name": "当前状态"
-					},
-					"last_update": {
-					  "name": "最后更新"
-					},
-					"querytime": {
-					  "name": "查询时间"
-					}
-			    }
-			}
-		}
-	}
+    "selector": {
+        "tactics": {
+            "options": {
+                "laststoptime": "上次停止时间",
+                "parkingtime": "停车时长"
+            }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "baidu_travel_time_Sensor": {
+                "state_attributes": {
+                    "status": {
+                        "name": "当前状态"
+                    },
+                    "last_update": {
+                        "name": "最后更新"
+                    },
+                    "querytime": {
+                        "name": "查询时间"
+                    }
+                }
+            }
+        }
+    }
 }
